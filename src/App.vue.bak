@@ -1,0 +1,187 @@
+<template>
+  <div id="app">
+    <header class="app-header">
+      <div class="logo">
+        <i class="fas fa-film"></i>
+        <h1>PRO Montaj</h1>
+      </div>
+      <nav class="main-nav">
+        <button @click="newProject" class="btn-primary">
+          <i class="fas fa-plus"></i> Yangi Loyiha
+        </button>
+        <button @click="saveProject" class="btn-secondary">
+          <i class="fas fa-save"></i> Saqlash
+        </button>
+        <button @click="exportVideo" class="btn-success">
+          <i class="fas fa-download"></i> Eksport
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <div class="sidebar-left">
+        <MediaLibrary @select-media="addToTimeline" />
+        <EffectsPanel @apply-effect="applyEffect" />
+      </div>
+      
+      <div class="editor-area">
+        <VideoPreview :video-url="currentVideo" />
+        <VideoEditor 
+          :video-src="currentVideo"
+          @trim="handleTrim"
+          @split="handleSplit"
+          @crop="handleCrop"
+        />
+      </div>
+      
+      <div class="sidebar-right">
+        <Timeline 
+          :clips="timelineClips"
+          @reorder="reorderClips"
+          @remove="removeClip"
+        />
+        <ExportPanel 
+          :duration="totalDuration"
+          @export="handleExport"
+        />
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="status-bar">
+        <span>Loyiha: {{ projectName }}</span>
+        <span>Davomiyligi: {{ formatDuration(totalDuration) }}</span>
+        <span>Klip soni: {{ timelineClips.length }}</span>
+      </div>
+    </footer>
+  </div>
+</template>
+
+<script>
+import { ref, computed } from 'vue'
+import MediaLibrary from './components/MediaLibrary.vue'
+import EffectsPanel from './components/EffectsPanel.vue'
+import VideoEditor from './components/VideoEditor.vue'
+import Timeline from './components/Timeline.vue'
+import ExportPanel from './components/ExportPanel.vue'
+import VideoPreview from './components/VideoPreview.vue'
+
+export default {
+  name: 'App',
+  components: {
+    MediaLibrary,
+    EffectsPanel,
+    VideoEditor,
+    Timeline,
+    ExportPanel,
+    VideoPreview
+  },
+  setup() {
+    const projectName = ref('Yangi Loyiha')
+    const currentVideo = ref(null)
+    const timelineClips = ref([])
+    const totalDuration = ref(0)
+
+    const formatDuration = (seconds) => {
+      const mins = Math.floor(seconds / 60)
+      const secs = Math.floor(seconds % 60)
+      return `${mins}:${secs.toString().padStart(2, '0')}`
+    }
+
+    const newProject = () => {
+      projectName.value = 'Yangi Loyiha'
+      timelineClips.value = []
+      currentVideo.value = null
+      totalDuration.value = 0
+      alert('Yangi loyiha yaratildi!')
+    }
+
+    const saveProject = () => {
+      const project = {
+        name: projectName.value,
+        clips: timelineClips.value,
+        createdAt: new Date().toISOString()
+      }
+      localStorage.setItem('pro-montaj-project', JSON.stringify(project))
+      alert('Loyiha saqlandi!')
+    }
+
+    const exportVideo = () => {
+      alert('Eksport qilinmoqda...')
+    }
+
+    const addToTimeline = (media) => {
+      timelineClips.value.push({
+        id: Date.now(),
+        type: media.type,
+        src: media.src,
+        duration: media.duration || 10,
+        startTime: totalDuration.value,
+        effects: []
+      })
+      updateTotalDuration()
+    }
+
+    const applyEffect = (effect) => {
+      if (timelineClips.value.length > 0) {
+        const lastClip = timelineClips.value[timelineClips.value.length - 1]
+        if (!lastClip.effects) lastClip.effects = []
+        lastClip.effects.push(effect)
+      }
+    }
+
+    const handleTrim = ({ start, end }) => {
+      console.log('Trim video:', start, end)
+    }
+
+    const handleSplit = (time) => {
+      console.log('Split video at:', time)
+    }
+
+    const handleCrop = (dimensions) => {
+      console.log('Crop video:', dimensions)
+    }
+
+    const reorderClips = (newOrder) => {
+      timelineClips.value = newOrder
+    }
+
+    const removeClip = (id) => {
+      timelineClips.value = timelineClips.value.filter(clip => clip.id !== id)
+      updateTotalDuration()
+    }
+
+    const handleExport = (settings) => {
+      console.log('Export with settings:', settings)
+      alert(`Video ${settings.format} formatida eksport qilinmoqda...`)
+    }
+
+    const updateTotalDuration = () => {
+      totalDuration.value = timelineClips.value.reduce((sum, clip) => sum + clip.duration, 0)
+    }
+
+    return {
+      projectName,
+      currentVideo,
+      timelineClips,
+      totalDuration,
+      formatDuration,
+      newProject,
+      saveProject,
+      exportVideo,
+      addToTimeline,
+      applyEffect,
+      handleTrim,
+      handleSplit,
+      handleCrop,
+      reorderClips,
+      removeClip,
+      handleExport
+    }
+  }
+}
+</script>
+
+<style scoped>
+/* Styles moved to main.css */
+</style>
